@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>나만의 알림 앱</title>
+
+  <!-- iOS 홈 화면 추가 필수 메타 태그 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="알림앱">
+  
+  <!-- 원하는 앱 아이콘 이미지 경로 -->
+  <link rel="apple-touch-icon" href="./icon.png">
+  <link rel="manifest" href="./manifest.json">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #0b0b0f;
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 400px;
+      background: rgba(28, 28, 36, 0.75);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #e0c3fc;
+    }
+
+    p.desc {
+      font-size: 13px;
+      color: #9e9ea9;
+      margin-bottom: 20px;
+      line-height: 1.4;
+    }
+
+    .status-box {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12px;
+      color: #d1d1db;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .input-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #b8b8c7;
+      margin-bottom: 6px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: #b983ff;
+    }
+
+    textarea {
+      resize: none;
+      height: 85px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-perm {
+      background: rgba(185, 131, 255, 0.2);
+      color: #d8b4fe;
+      border: 1px solid rgba(185, 131, 255, 0.4);
+    }
+
+    .btn-save {
+      background: #2c2c38;
+      color: #ffffff;
+    }
+
+    .btn-send {
+      background: linear-gradient(135deg, #a855f7, #7e22ce);
+      color: #ffffff;
+      box-shadow: 0 4px 15px rgba(168, 85, 247, 0.35);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.9);
+      color: #000;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>커스텀 알림 설정</h1>
+    <p class="desc">저장된 제목과 내용으로 iOS 배너 및 알림센터에 시스템 알림을 보냅니다.</p>
+
+    <div class="status-box" id="statusBox">
+      상태 확인 중...
+    </div>
+
+    <div class="input-group">
+      <label for="notiTitle">알림 제목</label>
+      <input type="text" id="notiTitle" placeholder="예: 도착 예정 안내">
+    </div>
+
+    <div class="input-group">
+      <label for="notiBody">알림 내용</label>
+      <textarea id="notiBody" placeholder="예: 잠시 후 목적지에 도착합니다."></textarea>
+    </div>
+
+    <div class="input-group">
+      <label for="delaySec">발송 지연 시간 (홈 화면으로 나갈 시간)</label>
+      <select id="delaySec">
+        <option value="0">즉시 발송 (0초)</option>
+        <option value="3" selected>3초 뒤 발송 (배너 확인 추천)</option>
+        <option value="5">5초 뒤 발송</option>
+        <option value="10">10초 뒤 발송</option>
+      </select>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-perm" id="btnPerm" onclick="requestNotificationPermission()">1. 알림 권한 허용하기</button>
+      <button class="btn-save" onclick="saveData()">2. 제목/내용 저장하기</button>
+      <button class="btn-send" onclick="triggerNotification()">3. 알림 보내기</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">저장되었습니다!</div>
+
+  <script>
+    const statusBox = document.getElementById('statusBox');
+    const titleInput = document.getElementById('notiTitle');
+    const bodyInput = document.getElementById('notiBody');
+    const delaySelect = document.getElementById('delaySec');
+
+    // 1. 서비스 워커 등록
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js')
+        .then(() => console.log('Service Worker 등록 완료'))
+        .catch((err) => console.error('Service Worker 등록 실패:', err));
+    }
+
+    // 2. 저장된 내용 불러오기 및 실행 환경 체크
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedTitle = localStorage.getItem('custom_noti_title');
+      const savedBody = localStorage.getItem('custom_noti_body');
+      if (savedTitle) titleInput.value = savedTitle;
+      if (savedBody) bodyInput.value = savedBody;
+
+      checkEnvironment();
+    });
+
+    function checkEnvironment() {
+      const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+      
+      if (!isStandalone) {
+        statusBox.innerHTML = '⚠️ <b>현재 사파리 브라우저입니다.</b><br>하단 [공유] → [홈 화면에 추가] 후 홈 화면 아이콘으로 실행해야 알림 권한이 작동합니다.';
+        statusBox.style.borderLeft = '3px solid #f59e0b';
+      } else if (!('Notification' in window)) {
+        statusBox.innerHTML = '❌ 이 기기(iOS 16.4 미만)에서는 웹 알림을 지원하지 않습니다.';
+      } else if (Notification.permission === 'granted') {
+        statusBox.innerHTML = '✅ <b>알림 준비 완료!</b><br>보내기 버튼을 누른 뒤 홈 화면으로 나가거나 화면을 끄면 배너가 뜹니다.';
+        statusBox.style.borderLeft = '3px solid #10b981';
+        document.getElementById('btnPerm').style.display = 'none';
+      } else {
+        statusBox.innerHTML = '🔔 아래 <b>[1. 알림 권한 허용하기]</b> 버튼을 먼저 눌러주세요.';
+        statusBox.style.borderLeft = '3px solid #a855f7';
+      }
+    }
+
+    // 3. 알림 권한 요청
+    async function requestNotificationPermission() {
+      if (!('Notification' in window)) {
+        alert('홈 화면에 추가된 앱 상태에서만 알림 권한을 요청할 수 있습니다.');
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission === 'granted') {
+        showToast('알림 권한이 허용되었습니다!');
+        checkEnvironment();
+      } else {
+        alert('알림 권한이 거부되었습니다. 아이폰 [설정] → 해당 앱에서 알림을 켜주세요.');
+      }
+    }
+
+    // 4. 제목 및 내용 로컬 저장
+    function saveData() {
+      localStorage.setItem('custom_noti_title', titleInput.value);
+      localStorage.setItem('custom_noti_body', bodyInput.value);
+      showToast('제목과 내용이 저장되었습니다.');
+    }
+
+    // 5. 서비스 워커를 통해 실제 시스템 배너 알림 발송
+    async function triggerNotification() {
+      saveData(); // 보낼 때 자동 저장
+
+      if (!('Notification' in window) || Notification.permission !== 'granted') {
+        alert('먼저 [알림 권한 허용하기]를 완료해주세요.');
+        return;
+      }
+
+      const title = titleInput.value.trim() || '알림';
+      const body = bodyInput.value.trim() || '내용이 없습니다.';
+      const delay = parseInt(delaySelect.value, 10);
+
+      const registration = await navigator.serviceWorker.ready;
+      if (registration.active) {
+        registration.active.postMessage({
+          type: 'SCHEDULE_NOTIFICATION',
+          title: title,
+          body: body,
+          delay: delay
+        });
+
+        if (delay > 0) {
+          showToast(`${delay}초 뒤 알림이 울립니다. 홈 화면으로 나가보세요!`);
+        }
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>
